@@ -112,7 +112,7 @@ jobs:
           GATEWAY_KEY: ${{ secrets.GATEWAY_KEY }}
           INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
           LAMBDA_ROLE_ARN: ${{ secrets.LAMBDA_ROLE_ARN }}
-        run: ./scripts/aws-provision.sh
+        run: bash ./scripts/aws-provision.sh
 
   # ------------------------------------------------------------------ 4. DEPLOY EN DOCKER SWARM
   deploy:
