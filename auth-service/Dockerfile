@@ -29,7 +29,7 @@ COPY --from=build /workspace/extracted/application/ ./
 
 USER eventpass
 EXPOSE 8081
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=35"
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
     CMD wget -qO- http://localhost:8081/actuator/health || exit 1
