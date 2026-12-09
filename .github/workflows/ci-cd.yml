@@ -141,12 +141,41 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           SEED_COMPRADOR_PASSWORD: ${{ secrets.SEED_COMPRADOR_PASSWORD }}
           SEED_STAFF_PASSWORD: ${{ secrets.SEED_STAFF_PASSWORD }}
+
         run: |
           test "$(docker info --format '{{.Swarm.ControlAvailable}}')" = "true" \
             || { echo "El host no es un manager de Swarm: ejecuta scripts/swarm-init.sh primero"; exit 1; }
+
           echo "${{ secrets.GHCR_PAT || secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
           docker stack deploy --compose-file docker-compose.yml --with-registry-auth eventpass
+
+          echo "Esperando que los 5 servicios alcancen sus replicas deseadas..."
+
+          for attempt in $(seq 1 60); do
+            services="$(docker stack services --format '{{.Name}} {{.Replicas}}' eventpass)"
+            service_count=$(printf '%s\n' "$services" | sed '/^$/d' | wc -l)
+
+            if [ "$service_count" -eq 5 ] && printf '%s\n' "$services" | awk '
+              {
+                split($2, replicas, "/")
+                if (replicas[1] != replicas[2]) failed=1
+              }
+              END { exit failed }
+            '; then
+              echo "Correcto: los 5 servicios alcanzaron sus replicas deseadas."
+              docker stack services eventpass
+              exit 0
+            fi
+
+            echo "Intento $attempt/60: servicios aun iniciando..."
+            printf '%s\n' "$services"
+            sleep 10
+          done
+
+          echo "ERROR: Swarm no alcanzo las replicas deseadas en 10 minutos."
           docker stack services eventpass
+          exit 1
 
   # ------------------------------------------------------------------ 5. PRUEBA DE HUMO / E2E EN LA NUBE
   smoke-test:
