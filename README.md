@@ -171,7 +171,11 @@ Variables de entorno de la Lambda: `EVENTOS_URL`, `ORDENES_URL`, `TICKETS_URL`, 
 
 ## Documentación
 
+
+
 * [`docs/arquitectura.md`](docs/arquitectura.md) - diagramas y garantías de consistencia
 * [`docs/decisiones-swarm.md`](docs/decisiones-swarm.md) - argumentación técnica del clúster (IE9)
 * [`docs/guion-video.md`](docs/guion-video.md) - guion de la presentación en video (IE2-IE17)
 * [`docs/pendientes-companera.md`](docs/pendientes-companera.md) - lo que falta hacer manualmente
+
+
