@@ -60,7 +60,7 @@ public class EventoService {
         if (eventos.descontarAforo(eventoId, cantidad) == 0) {
             return ResultadoReserva.SIN_CUPO;
         }
-        reservas.save(new Reserva(ordenId, eventoId, cantidad));
+        reservas.save(new Reserva(ordenId, eventos.getReferenceById(eventoId), cantidad));
         return ResultadoReserva.RESERVADO;
     }
 

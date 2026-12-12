@@ -8,9 +8,11 @@ import cl.eventpass.eventos.repository.ReservaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -18,6 +20,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,16 +45,30 @@ class EventoServiceTest {
         servicio = new EventoService(eventos, reservas);
     }
 
+    /** Evento de prueba con id asignado (en produccion lo genera la base de datos). */
+    private Evento eventoConId(Long id) {
+        Evento evento = new Evento("Rock Fest", "Estadio", LocalDateTime.now().plusDays(10), 100, 5000);
+        ReflectionTestUtils.setField(evento, "id", id);
+        return evento;
+    }
+
     @Test
     void reservar_conCupo_descuentaAforoYGuardaReserva() {
+        Evento evento = eventoConId(1L);
         when(eventos.existsById(1L)).thenReturn(true);
         when(reservas.existsById("orden-1")).thenReturn(false);
         when(eventos.descontarAforo(1L, 2)).thenReturn(1);
+        when(eventos.getReferenceById(1L)).thenReturn(evento);
 
         ResultadoReserva resultado = servicio.reservar(1L, "orden-1", 2);
 
         assertEquals(ResultadoReserva.RESERVADO, resultado);
-        verify(reservas).save(any(Reserva.class));
+        ArgumentCaptor<Reserva> guardada = ArgumentCaptor.forClass(Reserva.class);
+        verify(reservas).save(guardada.capture());
+        // La reserva queda asociada al evento mediante la relacion @ManyToOne
+        assertSame(evento, guardada.getValue().getEvento());
+        assertEquals(1L, guardada.getValue().getEventoId());
+        assertEquals(2, guardada.getValue().getCantidad());
     }
 
     @Test
@@ -87,7 +104,7 @@ class EventoServiceTest {
 
     @Test
     void liberar_reservaExistente_devuelveAforoYBorraReserva() {
-        Reserva reserva = new Reserva("orden-5", 1L, 2);
+        Reserva reserva = new Reserva("orden-5", eventoConId(1L), 2);
         when(reservas.findById("orden-5")).thenReturn(Optional.of(reserva));
 
         assertTrue(servicio.liberar("orden-5"));

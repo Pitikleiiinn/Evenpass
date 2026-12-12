@@ -2,7 +2,10 @@ package cl.eventpass.eventos.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -19,8 +22,10 @@ public class Reserva {
     @Column(length = 64)
     private String ordenId;
 
-    @Column(nullable = false)
-    private Long eventoId;
+    /** Muchas reservas pertenecen a un evento (FK evento_id; la misma columna que antes guardaba el id suelto). */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "evento_id", nullable = false)
+    private Evento evento;
 
     @Column(nullable = false)
     private int cantidad;
@@ -32,15 +37,17 @@ public class Reserva {
         // requerido por JPA
     }
 
-    public Reserva(String ordenId, Long eventoId, int cantidad) {
+    public Reserva(String ordenId, Evento evento, int cantidad) {
         this.ordenId = ordenId;
-        this.eventoId = eventoId;
+        this.evento = evento;
         this.cantidad = cantidad;
         this.creadaEn = Instant.now();
     }
 
     public String getOrdenId() { return ordenId; }
-    public Long getEventoId() { return eventoId; }
+    public Evento getEvento() { return evento; }
+    /** Atajo para no cargar el evento completo: devuelve solo su id. */
+    public Long getEventoId() { return evento.getId(); }
     public int getCantidad() { return cantidad; }
     public Instant getCreadaEn() { return creadaEn; }
 }
