@@ -179,3 +179,4 @@ Variables de entorno de la Lambda: `EVENTOS_URL`, `ORDENES_URL`, `TICKETS_URL`, 
 * [`docs/pendientes-companera.md`](docs/pendientes-companera.md) - lo que falta hacer manualmente
 
 
+
