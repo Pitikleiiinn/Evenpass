@@ -126,4 +126,93 @@ class EventoServiceTest {
         assertEquals(100, resp.aforoTotal());
         assertEquals(100, resp.aforoDisponible());
     }
+
+    // ---------------------------------------------------------------- actualizar (PUT)
+
+    private EventoRequest peticion(int aforo) {
+        return new EventoRequest("Rock Fest 2", "Estadio Nacional", LocalDateTime.now().plusDays(20), aforo, 7000);
+    }
+
+    @Test
+    void actualizar_eventoInexistente_lanza404() {
+        when(eventos.existsById(9L)).thenReturn(false);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> servicio.actualizar(9L, peticion(100)));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(eventos, never()).actualizarDatos(anyLong(), any(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void actualizar_nombreDeOtroEvento_lanza409() {
+        when(eventos.existsById(1L)).thenReturn(true);
+        when(eventos.existsByNombreAndIdNot("Rock Fest 2", 1L)).thenReturn(true);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> servicio.actualizar(1L, peticion(100)));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(eventos, never()).actualizarDatos(anyLong(), any(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void actualizar_aforoMenorQueLoReservado_lanza409() {
+        EventoRequest req = peticion(10);
+        when(eventos.existsById(1L)).thenReturn(true);
+        when(eventos.existsByNombreAndIdNot("Rock Fest 2", 1L)).thenReturn(false);
+        when(eventos.actualizarDatos(1L, "Rock Fest 2", "Estadio Nacional", req.fecha(), 10, 7000)).thenReturn(0);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> servicio.actualizar(1L, req));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+    }
+
+    @Test
+    void actualizar_datosValidos_devuelveElEventoActualizado() {
+        EventoRequest req = peticion(150);
+        Evento actualizado = new Evento("Rock Fest 2", "Estadio Nacional", req.fecha(), 150, 7000);
+        when(eventos.existsById(1L)).thenReturn(true);
+        when(eventos.existsByNombreAndIdNot("Rock Fest 2", 1L)).thenReturn(false);
+        when(eventos.actualizarDatos(1L, "Rock Fest 2", "Estadio Nacional", req.fecha(), 150, 7000)).thenReturn(1);
+        when(eventos.findById(1L)).thenReturn(Optional.of(actualizado));
+
+        var resp = servicio.actualizar(1L, req);
+
+        assertEquals("Rock Fest 2", resp.nombre());
+        assertEquals(150, resp.aforoTotal());
+    }
+
+    // ---------------------------------------------------------------- eliminar (DELETE)
+
+    @Test
+    void eliminar_eventoInexistente_lanza404() {
+        when(eventos.existsById(9L)).thenReturn(false);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> servicio.eliminar(9L));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(eventos, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void eliminar_eventoConReservas_lanza409() {
+        when(eventos.existsById(1L)).thenReturn(true);
+        when(reservas.existsByEventoId(1L)).thenReturn(true);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> servicio.eliminar(1L));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(eventos, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void eliminar_eventoSinReservas_loElimina() {
+        when(eventos.existsById(1L)).thenReturn(true);
+        when(reservas.existsByEventoId(1L)).thenReturn(false);
+
+        servicio.eliminar(1L);
+
+        verify(eventos).deleteById(1L);
+    }
 }

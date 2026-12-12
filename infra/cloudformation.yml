@@ -136,7 +136,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins: ["*"]
-        AllowMethods: [GET, POST, OPTIONS]
+        AllowMethods: [GET, POST, PUT, DELETE, PATCH, OPTIONS]
         AllowHeaders: [Authorization, Content-Type]
 
   AuthIntegration:

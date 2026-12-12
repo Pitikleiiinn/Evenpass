@@ -46,6 +46,39 @@ public class EventoService {
     }
 
     /**
+     * Actualiza un evento. El aforo se recalcula de forma atomica en la base de datos: el nuevo total no
+     * puede ser menor que las entradas ya reservadas.
+     */
+    @Transactional
+    public EventoResponse actualizar(Long id, EventoRequest req) {
+        if (!eventos.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Evento no encontrado");
+        }
+        String nombre = req.nombre().trim();
+        if (eventos.existsByNombreAndIdNot(nombre, id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un evento con ese nombre");
+        }
+        int filas = eventos.actualizarDatos(id, nombre, req.lugar().trim(), req.fecha(), req.aforo(), req.precio());
+        if (filas == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El aforo no puede ser menor que las entradas ya reservadas");
+        }
+        return obtener(id);
+    }
+
+    /** Elimina un evento. Si ya tiene reservas no se puede eliminar, para no dejar ordenes huerfanas. */
+    @Transactional
+    public void eliminar(Long id) {
+        if (!eventos.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Evento no encontrado");
+        }
+        if (reservas.existsByEventoId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El evento ya tiene reservas y no se puede eliminar");
+        }
+        eventos.deleteById(id);
+    }
+
+    /**
      * Verifica y descuenta el aforo para una orden (llamado por la funcion Lambda).
      * Es idempotente por ordenId y el descuento es atomico, asi que nunca se supera la capacidad.
      */

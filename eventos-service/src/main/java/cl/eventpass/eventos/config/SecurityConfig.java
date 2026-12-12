@@ -39,6 +39,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/internal/**").permitAll() // protegido por ApiKeyFilter (X-Internal-Key)
                         .requestMatchers(HttpMethod.POST, "/eventos").hasRole("STAFF")
+                        .requestMatchers(HttpMethod.PUT, "/eventos/**").hasRole("STAFF")
+                        .requestMatchers(HttpMethod.DELETE, "/eventos/**").hasRole("STAFF")
                         .requestMatchers(HttpMethod.GET, "/eventos", "/eventos/**").hasAnyRole("COMPRADOR", "STAFF")
                         .anyRequest().denyAll()
                 )
