@@ -5,9 +5,12 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "eventos")
@@ -36,6 +39,10 @@ public class Evento {
     @Column(nullable = false)
     private int precio;
 
+    /** Lado inverso de la relacion: un evento tiene muchas reservas (la FK vive en Reserva.evento). */
+    @OneToMany(mappedBy = "evento")
+    private List<Reserva> reservas = new ArrayList<>();
+
     protected Evento() {
         // requerido por JPA
     }
@@ -56,4 +63,5 @@ public class Evento {
     public int getAforoTotal() { return aforoTotal; }
     public int getAforoDisponible() { return aforoDisponible; }
     public int getPrecio() { return precio; }
+    public List<Reserva> getReservas() { return reservas; }
 }
